@@ -1,7 +1,25 @@
 # MP4 Video Compressor
 
-choco install ffmpeg 
+A  GUI application to compress large MP4 videos down to a target file size (default 8MB).
 
-.exe in dist 
+## Quick Start
 
-For personal use , if u wanna use it go ahead lol
+**Download & Run:**
+```
+dist\MP4VideoCompressor.exe
+```
+
+**Requirements:** FFmpeg must be installed
+```
+choco install ffmpeg
+```
+
+## License
+
+For personal use. If you wanna use it, go ahead lol
+
+## Requirements
+
+- Windows
+- FFmpeg installed and in PATH
+- Python 3.8+ (if running from source)

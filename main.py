@@ -6,7 +6,8 @@ from pathlib import Path
 from PyQt5.QtWidgets import (
     QApplication, QMainWindow, QWidget, QVBoxLayout, QHBoxLayout,
     QPushButton, QLabel, QLineEdit, QFileDialog, QProgressBar,
-    QSpinBox, QMessageBox, QTextEdit, QGroupBox, QFormLayout
+    QSpinBox, QMessageBox, QTextEdit, QGroupBox, QFormLayout,
+    QComboBox, QRadioButton, QButtonGroup
 )
 from PyQt5.QtCore import QThread, pyqtSignal, Qt
 from PyQt5.QtGui import QFont, QIcon
@@ -18,11 +19,12 @@ class CompressionWorker(QThread):
     finished = pyqtSignal(bool, str)
     log = pyqtSignal(str)
     
-    def __init__(self, input_file, output_file, target_size_mb):
+    def __init__(self, input_file, output_file, target_size_mb, compression_mode='balanced'):
         super().__init__()
         self.input_file = input_file
         self.output_file = output_file
         self.target_size_mb = target_size_mb
+        self.compression_mode = compression_mode
         
     def run(self):
         try:
@@ -75,19 +77,46 @@ class CompressionWorker(QThread):
             
             self.log.emit(f"Target size: {self.target_size_mb}MB")
             self.log.emit(f"Calculated bitrate: {target_bitrate_kbps}kbps")
+            self.log.emit(f"Compression mode: {self.compression_mode}")
             self.log.emit("Starting compression...")
             
-            # Compression command with progress
-            compress_cmd = [
-                'ffmpeg',
-                '-i', self.input_file,
-                '-b:v', f'{target_bitrate_kbps}k',
-                '-b:a', '64k',
-                '-codec:v', 'libx264',
-                '-preset', 'medium',
-                '-y',  # Overwrite output file
-                self.output_file
-            ]
+            # Build compression command based on mode
+            compress_cmd = ['ffmpeg', '-i', self.input_file]
+            
+            if self.compression_mode == 'quality':
+                # Quality Priority: Reduce frame rate to maintain quality
+                self.log.emit("Using Quality Priority - Reducing frame rate for better quality")
+                compress_cmd.extend([
+                    '-r', '18',  # Reduce to 18 fps
+                    '-b:v', f'{int(target_bitrate_kbps * 1.2)}k',  # Slightly higher video bitrate
+                    '-b:a', '48k',  # Lower audio bitrate to save space
+                    '-codec:v', 'libx264',
+                    '-preset', 'slow',  # Better compression quality
+                    '-crf', '23',  # Lower CRF = better quality
+                ])
+            elif self.compression_mode == 'framerate':
+                # Frame Rate Priority: Maintain frame rate but reduce quality
+                self.log.emit("Using Frame Rate Priority - Maintaining frame rate")
+                compress_cmd.extend([
+                    '-b:v', f'{int(target_bitrate_kbps * 0.85)}k',  # Lower video bitrate
+                    '-b:a', '32k',  # Even lower audio bitrate
+                    '-codec:v', 'libx264',
+                    '-preset', 'veryfast',  # Faster encoding, less compression
+                    '-crf', '28',  # Higher CRF = lower quality but faster
+                    '-maxrate', f'{target_bitrate_kbps}k',
+                    '-bufsize', f'{target_bitrate_kbps * 2}k',
+                ])
+            else:
+                # Balanced mode (default)
+                self.log.emit("Using Balanced mode")
+                compress_cmd.extend([
+                    '-b:v', f'{target_bitrate_kbps}k',
+                    '-b:a', '64k',
+                    '-codec:v', 'libx264',
+                    '-preset', 'medium',
+                ])
+            
+            compress_cmd.extend(['-y', self.output_file])  # Overwrite output file
             
             process = subprocess.Popen(
                 compress_cmd,
@@ -206,6 +235,22 @@ class VideoCompressorApp(QMainWindow):
         self.size_spinbox.setSuffix(" MB")
         settings_layout.addRow("Target Size:", self.size_spinbox)
         
+        # Compression mode selection
+        mode_label = QLabel("Compression Mode:")
+        self.mode_combo = QComboBox()
+        self.mode_combo.addItem("⚖️ Balanced", "balanced")
+        self.mode_combo.addItem("🎨 Quality Priority (Reduce FPS)", "quality")
+        self.mode_combo.addItem("🎬 Frame Rate Priority (Reduce Quality)", "framerate")
+        self.mode_combo.setCurrentIndex(0)
+        self.mode_combo.currentIndexChanged.connect(self.update_mode_description)
+        settings_layout.addRow(mode_label, self.mode_combo)
+        
+        # Mode description
+        self.mode_desc = QLabel("Balanced quality and frame rate")
+        self.mode_desc.setStyleSheet("color: #666; font-size: 10px; font-style: italic;")
+        self.mode_desc.setWordWrap(True)
+        settings_layout.addRow("", self.mode_desc)
+        
         settings_group.setLayout(settings_layout)
         layout.addWidget(settings_group)
         
@@ -256,6 +301,16 @@ class VideoCompressorApp(QMainWindow):
         
         main_widget.setLayout(layout)
         
+    def update_mode_description(self):
+        """Update the description based on selected mode"""
+        mode = self.mode_combo.currentData()
+        descriptions = {
+            'balanced': 'Balanced quality and frame rate - good for general use',
+            'quality': 'Reduces frame rate (~18 FPS) but maintains better visual quality - best for content where detail matters more than motion',
+            'framerate': 'Maintains original frame rate but reduces quality - best for action or sports videos where smooth motion is critical'
+        }
+        self.mode_desc.setText(descriptions.get(mode, ''))
+    
     def select_input_file(self):
         """Select input MP4 file"""
         file_path, _ = QFileDialog.getOpenFileName(
@@ -307,17 +362,21 @@ class VideoCompressorApp(QMainWindow):
             if reply == QMessageBox.No:
                 return
         
+        # Get compression mode
+        compression_mode = self.mode_combo.currentData()
+        
         # Disable UI
         self.compress_btn.setEnabled(False)
         self.cancel_btn.setEnabled(True)
         self.input_line.setEnabled(False)
         self.output_line.setEnabled(False)
         self.size_spinbox.setEnabled(False)
+        self.mode_combo.setEnabled(False)
         self.progress_bar.setValue(0)
         self.log_text.clear()
         
         # Start worker thread
-        self.worker = CompressionWorker(input_file, output_file, target_size)
+        self.worker = CompressionWorker(input_file, output_file, target_size, compression_mode)
         self.worker.progress.connect(self.update_progress)
         self.worker.finished.connect(self.compression_finished)
         self.worker.log.connect(self.log_message)
@@ -365,6 +424,7 @@ class VideoCompressorApp(QMainWindow):
         self.input_line.setEnabled(True)
         self.output_line.setEnabled(True)
         self.size_spinbox.setEnabled(True)
+        self.mode_combo.setEnabled(True)
     
     def open_output_folder(self):
         """Open output folder in file explorer"""

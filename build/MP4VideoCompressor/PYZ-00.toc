@@ -1,8 +1,8 @@
 ('C:\\Users\\serverpc\\Desktop\\Personal '
- 'Projects\\8mb\\build\\MP4VideoCompressor\\PYZ-00.pyz',
+ 'Projects\\8mb\\8mbCompressor\\build\\MP4VideoCompressor\\PYZ-00.pyz',
  [('PyQt5',
    'C:\\Users\\serverpc\\Desktop\\Personal '
-   'Projects\\8mb\\.venv\\Lib\\site-packages\\PyQt5\\__init__.py',
+   'Projects\\8mb\\8mbCompressor\\.venv\\Lib\\site-packages\\PyQt5\\__init__.py',
    'PYMODULE'),
   ('_compat_pickle',
    'C:\\Users\\serverpc\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\_compat_pickle.py',
@@ -18,11 +18,11 @@
    'PYMODULE'),
   ('_pyi_rth_utils',
    'C:\\Users\\serverpc\\Desktop\\Personal '
-   'Projects\\8mb\\.venv\\Lib\\site-packages\\PyInstaller\\fake-modules\\_pyi_rth_utils\\__init__.py',
+   'Projects\\8mb\\8mbCompressor\\.venv\\Lib\\site-packages\\PyInstaller\\fake-modules\\_pyi_rth_utils\\__init__.py',
    'PYMODULE'),
   ('_pyi_rth_utils.qt',
    'C:\\Users\\serverpc\\Desktop\\Personal '
-   'Projects\\8mb\\.venv\\Lib\\site-packages\\PyInstaller\\fake-modules\\_pyi_rth_utils\\qt.py',
+   'Projects\\8mb\\8mbCompressor\\.venv\\Lib\\site-packages\\PyInstaller\\fake-modules\\_pyi_rth_utils\\qt.py',
    'PYMODULE'),
   ('_strptime',
    'C:\\Users\\serverpc\\AppData\\Local\\Programs\\Python\\Python311\\Lib\\_strptime.py',
